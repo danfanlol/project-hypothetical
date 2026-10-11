@@ -275,6 +275,30 @@ export default function LineEditorPage() {
     return () => controller.abort()
   }, [selectedId, line])
 
+  // ─── Within-line transpositions ──────────────────────────────────────────
+
+  // Must be before early returns — hooks cannot be called conditionally
+  const intraFenMap = useMemo(() => {
+    if (!line) return new Map<string, LineNode[]>()
+    const map = new Map<string, LineNode[]>()
+    walkNodes(line.tree, (node) => {
+      const key = fenKey(node.fen)
+      const existing = map.get(key) ?? []
+      existing.push(node)
+      map.set(key, existing)
+    })
+    return map
+  }, [line])
+
+  // The move → adds at the end of this line: the first next move of another variation in
+  // this line reaching the same position, else of another line (first listed, first move).
+  function transposedNextMoveAt(fen: string, excludeNodeId: string | null): string | undefined {
+    const key = fenKey(fen)
+    const intra = (intraFenMap.get(key) ?? []).find((n) => n.id !== excludeNodeId && n.children.length)
+    if (intra) return intra.children[0].move
+    return (fenMap?.get(key) ?? []).find((t) => t.nextMoves.length)?.nextMoves[0]
+  }
+
   // ─── Keyboard navigation ─────────────────────────────────────────────────
 
   useEffect(() => {
@@ -322,8 +346,8 @@ export default function LineEditorPage() {
           setMoveError("")
           setSelectedSquare(null)
         } else {
-          // End of this line: continue with the first next move a transposed line plays here
-          const transposedMove = (fenMap?.get(fenKey(currentFen)) ?? []).find((t) => t.nextMoves.length)?.nextMoves[0]
+          // End of this line: continue with the next move a transposition plays here
+          const transposedMove = transposedNextMoveAt(currentFen, selectedId)
           if (transposedMove) {
             attemptAddMove(transposedMove)
             setMoveInput("")
@@ -340,7 +364,7 @@ export default function LineEditorPage() {
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [selectedId, line, boardOrientation, showAnalysis, fenMap, currentFen])
+  }, [selectedId, line, boardOrientation, showAnalysis, fenMap, intraFenMap, currentFen])
 
   // ─── Transposition map ───────────────────────────────────────────────────
 
@@ -701,19 +725,6 @@ export default function LineEditorPage() {
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
-  // Must be before early returns — hooks cannot be called conditionally
-  const intraFenMap = useMemo(() => {
-    if (!line) return new Map<string, LineNode[]>()
-    const map = new Map<string, LineNode[]>()
-    walkNodes(line.tree, (node) => {
-      const key = fenKey(node.fen)
-      const existing = map.get(key) ?? []
-      existing.push(node)
-      map.set(key, existing)
-    })
-    return map
-  }, [line])
-
   if (loading) {
     return (
       <div className="flex items-center justify-center flex-1 text-zinc-400 dark:text-zinc-500 text-sm">
@@ -740,8 +751,9 @@ export default function LineEditorPage() {
     selectedNode !== null && selectedPathLength > reviewAutoPlies(moverOf(selectedNode.fen))
   const boardSizePx = settings.boardSizePx
   const transpositions = fenMap?.get(fenKey(currentFen)) ?? []
-  // What → plays at the end of this line (same pick as the keyboard handler)
-  const transposedNextMove = transpositions.find((t) => t.nextMoves.length)?.nextMoves[0]
+  // What → adds, shown only at the end of this line
+  const atLineEnd = selectedNode ? selectedNode.children.length === 0 : line.tree.length === 0
+  const transposedNextMove = atLineEnd ? transposedNextMoveAt(currentFen, selectedId) : undefined
 
   // Show only the spine from root to selectedId (no siblings at intermediate levels),
   // with the selected node's children fully expanded below it.
@@ -899,7 +911,14 @@ export default function LineEditorPage() {
               <div className="flex flex-col gap-1">
                 {intraTranspositions.map((n) => (
                   <div key={n.id} className="flex items-center gap-2 min-w-0">
-                    <span className="text-xs text-sky-600 dark:text-sky-300 flex-1 truncate font-mono">…{n.move}</span>
+                    <span className="text-xs text-sky-600 dark:text-sky-300 flex-1 truncate font-mono">
+                      …{n.move}
+                      {n.children.length > 0 && (
+                        <span className="text-sky-700/80 dark:text-sky-300/70">
+                          {" → "}{n.children.map((c) => numberedMove(currentFen, c.move)).join(", ")}
+                        </span>
+                      )}
+                    </span>
                     <button
                       onClick={() => selectNode(n)}
                       className="shrink-0 text-xs text-sky-700 dark:text-sky-400 border border-sky-300 dark:border-sky-700 rounded px-1.5 py-0.5 hover:bg-sky-100 dark:hover:bg-sky-900/40 transition-colors"
@@ -949,12 +968,13 @@ export default function LineEditorPage() {
                   </div>
                 ))}
               </div>
-              {transposedNextMove && (selectedNode ? selectedNode.children.length === 0 : line.tree.length === 0) && (
-                <p className="text-xs text-amber-600/80 dark:text-amber-400/70">
-                  Press → to play {numberedMove(currentFen, transposedNextMove)}
-                </p>
-              )}
             </div>
+          )}
+
+          {transposedNextMove && (
+            <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+              Press → to play <span className="font-mono">{numberedMove(currentFen, transposedNextMove)}</span>
+            </p>
           )}
         </div>
 
