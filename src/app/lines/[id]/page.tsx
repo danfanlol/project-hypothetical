@@ -321,6 +321,14 @@ export default function LineEditorPage() {
           setMoveInput("")
           setMoveError("")
           setSelectedSquare(null)
+        } else {
+          // End of this line: continue with the first next move a transposed line plays here
+          const transposedMove = (fenMap?.get(fenKey(currentFen)) ?? []).find((t) => t.nextMoves.length)?.nextMoves[0]
+          if (transposedMove) {
+            attemptAddMove(transposedMove)
+            setMoveInput("")
+            setSelectedSquare(null)
+          }
         }
       } else if (e.key === "x" || e.key === "X") {
         e.preventDefault()
@@ -332,7 +340,7 @@ export default function LineEditorPage() {
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [selectedId, line, boardOrientation, showAnalysis])
+  }, [selectedId, line, boardOrientation, showAnalysis, fenMap, currentFen])
 
   // ─── Transposition map ───────────────────────────────────────────────────
 
@@ -732,6 +740,8 @@ export default function LineEditorPage() {
     selectedNode !== null && selectedPathLength > reviewAutoPlies(moverOf(selectedNode.fen))
   const boardSizePx = settings.boardSizePx
   const transpositions = fenMap?.get(fenKey(currentFen)) ?? []
+  // What → plays at the end of this line (same pick as the keyboard handler)
+  const transposedNextMove = transpositions.find((t) => t.nextMoves.length)?.nextMoves[0]
 
   // Show only the spine from root to selectedId (no siblings at intermediate levels),
   // with the selected node's children fully expanded below it.
@@ -939,6 +949,11 @@ export default function LineEditorPage() {
                   </div>
                 ))}
               </div>
+              {transposedNextMove && (selectedNode ? selectedNode.children.length === 0 : line.tree.length === 0) && (
+                <p className="text-xs text-amber-600/80 dark:text-amber-400/70">
+                  Press → to play {numberedMove(currentFen, transposedNextMove)}
+                </p>
+              )}
             </div>
           )}
         </div>
