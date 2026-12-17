@@ -60,7 +60,7 @@ export default function SearchPage() {
       <div>
         <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100 mb-1">Search by Position</h1>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Paste a FEN to find any saved opening line that reaches this position after its two setup moves.
+          Paste a FEN to find any saved position that matches it.
         </p>
       </div>
 
@@ -111,7 +111,7 @@ export default function SearchPage() {
             <div className="flex flex-col items-center justify-center gap-2 h-full min-h-[200px] text-center">
               <p className="text-zinc-500 dark:text-zinc-400 font-medium">No match found</p>
               <p className="text-zinc-400 dark:text-zinc-500 text-sm">
-                No saved lines reach this position after their two setup moves.
+                No saved positions match this FEN.
               </p>
               <Link
                 href="/create"
@@ -141,12 +141,14 @@ export default function SearchPage() {
                         <p className="text-xs text-zinc-400 dark:text-zinc-500 font-mono truncate">{p.fen}</p>
                       </div>
                       <div className="flex gap-2 shrink-0">
-                        <Link
-                          href={`/practice?id=${p.id}`}
-                          className="text-xs px-3 py-1.5 border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-md hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors"
-                        >
-                          Drill
-                        </Link>
+                        {p.correctMoves.length > 0 && (
+                          <Link
+                            href={`/practice?id=${p.id}`}
+                            className="text-xs px-3 py-1.5 border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-md hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors"
+                          >
+                            Drill
+                          </Link>
+                        )}
                         <Link
                           href={`/positions/${p.id}/edit`}
                           className="text-xs px-3 py-1.5 border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-md hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors"
@@ -156,16 +158,22 @@ export default function SearchPage() {
                       </div>
                     </div>
 
-                    {/* Move sequence */}
-                    <div className="flex items-center gap-1.5 text-sm">
-                      <span className="font-mono text-zinc-500">{p.move1}</span>
-                      <span className="text-zinc-300 dark:text-zinc-600">→</span>
-                      <span className="font-mono text-zinc-500 dark:text-zinc-400">{p.move2}</span>
-                      <span className="text-zinc-300 dark:text-zinc-600">→</span>
-                      <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded">
-                        {p.correctMoves.join(" / ")}
-                      </span>
-                    </div>
+                    {p.description && (
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400 whitespace-pre-line">{p.description}</p>
+                    )}
+
+                    {/* Legacy drill move sequence */}
+                    {p.correctMoves.length > 0 && (
+                      <div className="flex items-center gap-1.5 text-sm">
+                        <span className="font-mono text-zinc-500">{p.move1}</span>
+                        <span className="text-zinc-300 dark:text-zinc-600">→</span>
+                        <span className="font-mono text-zinc-500 dark:text-zinc-400">{p.move2}</span>
+                        <span className="text-zinc-300 dark:text-zinc-600">→</span>
+                        <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded">
+                          {p.correctMoves.join(" / ")}
+                        </span>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

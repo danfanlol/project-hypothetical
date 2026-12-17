@@ -12,11 +12,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: "Not found" }, { status: 404 })
   }
 
-  const { correctMoves, label, boardOrientation } = await req.json()
+  const { description, label, boardOrientation } = await req.json()
   const updated = await prisma.position.update({
     where: { id },
     data: {
-      ...(correctMoves !== undefined && { correctMoves: JSON.stringify(correctMoves) }),
+      ...(description !== undefined && { description: description?.trim() ? description : null }),
       ...(label !== undefined && { label: label || null }),
       ...(boardOrientation !== undefined && { boardOrientation }),
     },

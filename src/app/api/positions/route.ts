@@ -20,16 +20,16 @@ export async function POST(req: Request) {
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
   const body = await req.json()
-  const { fen, move1, move2, correctMoves, label, boardOrientation } = body
+  const { fen, description, label, boardOrientation } = body
 
-  if (!fen || !move1 || !move2 || !Array.isArray(correctMoves) || correctMoves.length === 0) {
-    return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+  if (!fen || typeof fen !== "string") {
+    return NextResponse.json({ error: "Missing FEN" }, { status: 400 })
   }
 
   const position = await prisma.position.create({
     data: {
-      fen, move1, move2,
-      correctMoves: JSON.stringify(correctMoves),
+      fen,
+      description: typeof description === "string" && description.trim() ? description : null,
       label: label || null,
       boardOrientation: boardOrientation ?? "auto",
       userId: session.user.id,

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import dynamic from "next/dynamic"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import type { PositionData } from "@/lib/types"
@@ -17,7 +17,7 @@ export default function EditPositionPage() {
   const returnTo = searchParams.get("returnTo") ?? "/positions"
 
   const [position, setPosition] = useState<PositionData | null>(null)
-  const [correctMoves, setCorrectMoves] = useState<string[]>([])
+  const [description, setDescription] = useState("")
   const [label, setLabel] = useState("")
   const [boardOrientation, setBoardOrientation] = useState<"white" | "black">("white")
   const [saving, setSaving] = useState(false)
@@ -30,7 +30,7 @@ export default function EditPositionPage() {
         const found = data.find((p) => p.id === id)
         if (!found) { setError("Position not found"); return }
         setPosition(found)
-        setCorrectMoves(found.correctMoves)
+        setDescription(found.description ?? "")
         setLabel(found.label ?? "")
         // "auto" in old data → infer from FEN's active-color field
         const stored = found.boardOrientation
@@ -43,27 +43,14 @@ export default function EditPositionPage() {
       .catch(() => setError("Failed to load position"))
   }, [id])
 
-  const addMove = useCallback(() => setCorrectMoves((m) => [...m, ""]), [])
-  const removeMove = useCallback(
-    (i: number) => setCorrectMoves((m) => m.filter((_, idx) => idx !== i)),
-    []
-  )
-  const updateMove = useCallback(
-    (i: number, val: string) =>
-      setCorrectMoves((m) => m.map((v, idx) => (idx === i ? val : v))),
-    []
-  )
-
   async function handleSave() {
-    const moves = correctMoves.map((m) => m.trim()).filter(Boolean)
-    if (!moves.length) { setError("At least one correct move is required"); return }
     setSaving(true)
     setError(null)
     try {
       const res = await fetch(`/api/positions/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ correctMoves: moves, label, boardOrientation }),
+        body: JSON.stringify({ description, label, boardOrientation }),
       })
       if (!res.ok) { setError("Failed to save"); return }
       router.push(returnTo)
@@ -96,11 +83,13 @@ export default function EditPositionPage() {
         />
         <div className="mt-2 text-xs text-zinc-400 text-center space-y-0.5">
           <p className="font-mono truncate">{position.fen}</p>
-          <p>
-            <span className="font-mono">{position.move1}</span>
-            {" → "}
-            <span className="font-mono">{position.move2}</span>
-          </p>
+          {position.move1 && (
+            <p>
+              <span className="font-mono">{position.move1}</span>
+              {" → "}
+              <span className="font-mono">{position.move2}</span>
+            </p>
+          )}
         </div>
       </div>
 
@@ -119,39 +108,8 @@ export default function EditPositionPage() {
           />
         </label>
 
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Correct moves</span>
-          {correctMoves.map((m, i) => (
-            <div key={i} className="flex gap-2 items-center">
-              <input
-                type="text"
-                value={m}
-                onChange={(e) => updateMove(i, e.target.value)}
-                placeholder="e.g. Nf3"
-                className="flex-1 border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 rounded-md px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
-              />
-              {correctMoves.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => removeMove(i)}
-                  className="text-zinc-400 hover:text-red-500 text-lg leading-none transition-colors"
-                >
-                  ×
-                </button>
-              )}
-            </div>
-          ))}
-          <button
-            type="button"
-            onClick={addMove}
-            className="text-sm text-zinc-500 hover:text-zinc-800 self-start transition-colors"
-          >
-            + Add another correct move
-          </button>
-        </div>
-
         <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Board orientation during practice</span>
+          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Board orientation</span>
           <div className="flex gap-3">
             {(["white", "black"] as const).map((opt) => (
               <label key={opt} className="flex items-center gap-1.5 cursor-pointer">
@@ -168,9 +126,20 @@ export default function EditPositionPage() {
             ))}
           </div>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Which side's pieces appear at the bottom during practice.
+            Which side's pieces appear at the bottom.
           </p>
         </div>
+
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Description</span>
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Plans, key ideas, typical mistakes…"
+            rows={8}
+            className="border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 resize-y"
+          />
+        </label>
 
         {error && <p className="text-sm text-red-500">{error}</p>}
 

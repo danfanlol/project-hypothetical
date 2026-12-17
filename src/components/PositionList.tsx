@@ -20,7 +20,7 @@ export function PositionList({ initialPositions }: Props) {
 
   const filtered = search.trim()
     ? positions.filter((p) =>
-        (p.label ?? "").toLowerCase().includes(search.toLowerCase())
+        `${p.label ?? ""}\n${p.description ?? ""}`.toLowerCase().includes(search.toLowerCase())
       )
     : positions
 
@@ -45,7 +45,7 @@ export function PositionList({ initialPositions }: Props) {
         </svg>
         <input
           type="text"
-          placeholder="Search by label…"
+          placeholder="Search by label or description…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full pl-8 pr-3 py-2 border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
@@ -84,23 +84,32 @@ export function PositionList({ initialPositions }: Props) {
                   {p.label || <span className="text-zinc-400 dark:text-zinc-500 font-normal italic">Untitled</span>}
                 </p>
                 <p className="text-xs text-zinc-500 dark:text-zinc-500 font-mono truncate">{p.fen}</p>
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                  <span className="font-mono">{p.move1}</span>
-                  {" → "}
-                  <span className="font-mono">{p.move2}</span>
-                  {" → "}
-                  <span className="font-mono font-medium text-zinc-800 dark:text-zinc-200">
-                    {p.correctMoves.join(" / ")}
-                  </span>
-                </p>
+                {p.description && (
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400 whitespace-pre-line line-clamp-3">
+                    {p.description}
+                  </p>
+                )}
+                {p.correctMoves.length > 0 && (
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                    <span className="font-mono">{p.move1}</span>
+                    {" → "}
+                    <span className="font-mono">{p.move2}</span>
+                    {" → "}
+                    <span className="font-mono font-medium text-zinc-800 dark:text-zinc-200">
+                      {p.correctMoves.join(" / ")}
+                    </span>
+                  </p>
+                )}
               </div>
               <div className="flex gap-2 shrink-0 mt-0.5">
-                <Link
-                  href={`/practice?id=${p.id}`}
-                  className="text-xs px-3 py-1.5 border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-md hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors"
-                >
-                  Drill
-                </Link>
+                {p.correctMoves.length > 0 && (
+                  <Link
+                    href={`/practice?id=${p.id}`}
+                    className="text-xs px-3 py-1.5 border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-md hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors"
+                  >
+                    Drill
+                  </Link>
+                )}
                 <Link
                   href={`/positions/${p.id}/edit`}
                   className="text-xs px-3 py-1.5 border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-md hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors"

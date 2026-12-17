@@ -3,7 +3,8 @@ export interface PositionData {
   fen: string
   move1: string
   move2: string
-  correctMoves: string[]
+  correctMoves: string[] // legacy drill data; empty for positions created as FEN + description
+  description: string | null
   label: string | null
   boardOrientation: "auto" | "white" | "black"
   createdAt: string

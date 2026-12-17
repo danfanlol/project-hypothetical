@@ -65,9 +65,10 @@ model VerificationToken {
 model Position {
   id               String   @id @default(cuid())
   fen              String
-  move1            String
-  move2            String
-  correctMoves     String   // JSON-encoded string[]
+  move1            String   @default("") // legacy: setup moves, empty for new positions
+  move2            String   @default("")
+  correctMoves     String   @default("[]") // legacy: JSON-encoded string[], empty for new positions
+  description      String?
   label            String?
   boardOrientation String   @default("auto") // "auto" | "white" | "black"
   createdAt        DateTime @default(now())

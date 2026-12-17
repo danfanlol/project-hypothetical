@@ -58,7 +58,9 @@ function PracticeContent() {
   useEffect(() => {
     fetch("/api/positions")
       .then((r) => r.json())
-      .then((data: PositionData[]) => {
+      .then((all: PositionData[]) => {
+        // Only positions with correct moves can be drilled (new positions are FEN + description)
+        const data = all.filter((p) => p.correctMoves.length > 0)
         setAllPositions(data)
         const posMap = new Map(data.map((p) => [p.id, p]))
         const sorted = settings.practiceOrder === "random" ? shuffle(data) : sortByMoveNumber(data)
@@ -125,7 +127,7 @@ function PracticeContent() {
   if (queue.length === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-        <p className="text-zinc-500 dark:text-zinc-400 text-lg">No positions saved yet.</p>
+        <p className="text-zinc-500 dark:text-zinc-400 text-lg">No drillable positions saved.</p>
         <Link href="/create" className="px-5 py-2 bg-zinc-900 dark:bg-zinc-700 text-white rounded-md text-sm hover:bg-zinc-700 dark:hover:bg-zinc-600 transition-colors">
           Add your first position
         </Link>
